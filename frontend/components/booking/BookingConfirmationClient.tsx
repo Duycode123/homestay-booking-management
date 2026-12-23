@@ -19,12 +19,16 @@ import {
   type BookingRoom,
 } from '@/components/booking/booking-data'
 import { useAuth } from '@/contexts/AuthContext'
-import { clearQuickBookingDraft } from '@/components/booking/quick-booking-draft'
+import { clearQuickBookingDraft, readQuickBookingDraft, saveQuickBookingDraft } from '@/components/booking/quick-booking-draft'
 import { resolveBookingRoom } from '@/lib/booking-room-service'
 import { savePendingBooking } from '@/lib/pending-booking'
 import { shouldBypassImageOptimization } from '@/lib/image-optimization'
 import { fetchAvailableAddons, type AddonCatalogItem, type AddonSelection } from '@/lib/addon-service'
 import AddonServiceImage from '@/components/addons/AddonServiceImage'
+
+function saveConfirmationDraft(draft: Omit<Parameters<typeof saveQuickBookingDraft>[0], 'timestamp'>) {
+  saveQuickBookingDraft({ ...draft, timestamp: Date.now() })
+}
 
 function createCheckoutDraftId(roomId: string) {
   return `DRAFT-${roomId}-${Date.now()}`
@@ -101,12 +105,23 @@ export default function BookingConfirmationClient() {
       if (!active) return
       setIsLoadingAddons(true)
       void fetchAvailableAddons(displayRoom.id)
-        .then((items) => { if (active) setAddonCatalog(items) })
+        .then((items) => {
+          if (!active) return
+          setAddonCatalog(items)
+          const draft = readQuickBookingDraft()
+          if (draft?.resumeConfirmation && draft.selectedRoom.id === displayRoom.id
+            && String(draft.timestamp) === searchParams.get('resume')) {
+            setAddonQuantities(Object.fromEntries(items.map(({ id }) => {
+              const quantity = draft.addonQuantities?.[id] ?? 0
+              return [id, Number.isInteger(quantity) && quantity > 0 && quantity <= 20 ? quantity : 0]
+            })))
+          }
+        })
         .catch(() => { if (active) setAddonCatalog([]) })
         .finally(() => { if (active) setIsLoadingAddons(false) })
     })
     return () => { active = false }
-  }, [displayRoom.id])
+  }, [displayRoom.id, searchParams])
 
   const handleConfirm = async () => {
     if (isAuthLoading) {
@@ -115,6 +130,13 @@ export default function BookingConfirmationClient() {
     }
 
     if (!isAuthenticated) {
+      if (!displayRoom.id || isResolvingRoom || roomMissing) return
+      saveConfirmationDraft({
+        sourceRoute: '/rooms', selectedRoom: displayRoom, selectedDate: date, selectedEndDate: endDate,
+        selectedStartTime: startTime, selectedEndTime: endTime, selectedDuration: duration,
+        customerNote: searchParams.get('note') ?? '', addonQuantities, currentStep: 'confirmation',
+        resumeConfirmation: true,
+      })
       router.push('/login')
       return
     }
@@ -353,7 +375,7 @@ export default function BookingConfirmationClient() {
             <button
               type="button"
               onClick={() => void handleConfirm()}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isLoadingAddons || isResolvingRoom}
               className="mt-6 h-12 w-full rounded-full bg-secondary px-6 font-display font-semibold text-white shadow-[0_12px_28px_rgba(23,58,49,.22)] transition hover:-translate-y-0.5 hover:bg-secondary-container active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
             >
               {isSubmitting ? 'Đang chuyển bước...' : 'Tiếp tục đến thanh toán'}

@@ -1,5 +1,9 @@
 # Authentication and authorization
 
+Email links submit the verification token through the frontend POST route. It obtains
+a fresh Spring CSRF cookie/header pair without forwarding the browser session. Only
+successful verification redirects to login; invalid links offer resend.
+
 ## Business goal
 
 Let a user sign in with email/password, Google, or Facebook and establish exactly one trusted browser identity. The UI, role-based navigation, and protected APIs must all describe the same authenticated account.
@@ -70,7 +74,8 @@ Let a user sign in with email/password, Google, or Facebook and establish exactl
 ## Current implementation notes
 
 - OAuth handlers are inbound adapters and delegate account linking to `AuthenticateOAuthUserUseCase`; Google and Facebook identities are stored with the same provider-agnostic port.
-- The common frontend base URL is configured by `APP_FRONTEND_BASE_URL`; OAuth no longer has a separate success URL that can drift to `/`.
+- Set `APP_FRONTEND_BASE_URL` to the public origin (no trailing slash). Google uses that origin for both the Spring callback and the final frontend redirect. The legacy `OAUTH_REDIRECT_URI` no longer overrides it.
+- Register `https://www.theserenevilla.site/login/oauth2/code/google` in the Google web client. Start login on the same host so the callback receives the OAuth session cookie.
 - The frontend clears the previous profile immediately when the authenticated identity changes.
 
 ## Known gaps

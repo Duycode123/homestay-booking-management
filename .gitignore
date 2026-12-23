@@ -93,3 +93,37 @@ task.md
 # Local report artifacts from the legacy template (not part of this project)
 .codex-report-work/
 Bao_cao_thuc_tap_BandHub_Studio.docx
+
+# Private migration helpers and local build caches
+/.codex-review/
+__pycache__/
+*.pyc
+
+# Local thesis drafts, exported slides and document review output
+/NGUYENHUUDUY-DATN*.docx
+/NGUYENHUUDUY-DATN*.pdf
+/ĐồAnTotnghiep-*.docx
+/audit-caption-render/
+/audit-media-*/
+/audit-render-*/
+/audit-report-*
+/deliverables/
+/docs/report-assets/
+/docs/report/
+/figure_audit/
+/report-80-qa/
+/report-diagrams/
+/report_final_render/
+/report_revision_*/
+/review-extracted.txt
+/review-source.docx
+/review-structure.json
+
+# Local thesis authoring utilities
+/audit_*.py
+/*_report*.py
+/report80_inspect.py
+/make_caption_contact_sheets.py
+/redraw_thesis_figures.py
+/review_extract.py
+/frontend/scripts/render-report-diagrams.cjs

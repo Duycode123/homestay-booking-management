@@ -7,5 +7,5 @@ export default function RegisterSuccessBanner() {
   const searchParams = useSearchParams()
   if (searchParams.get('registered') !== '1') return null
 
-  return <AuthSuccess message="Đăng ký thành công! Vui lòng đăng nhập để tiếp tục." />
+  return <AuthSuccess message="Email đã được xác thực. Vui lòng đăng nhập để tiếp tục." />
 }

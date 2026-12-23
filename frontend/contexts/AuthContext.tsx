@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { logoutSession, restoreSession, type AuthUser } from '@/lib/auth'
 import { clearStoredCustomerProfile } from '@/lib/customer-profile-service'
+import { clearQuickBookingDraft } from '@/components/booking/quick-booking-draft'
 
 interface AuthContextType {
   user: AuthUser | null
@@ -86,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const logout = async (redirectTo?: string) => {
+    clearQuickBookingDraft()
     authOperationId.current += 1
     setIsLoggingOut(true)
     try {

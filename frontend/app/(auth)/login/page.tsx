@@ -4,6 +4,7 @@ import React, { Suspense, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { getPostLoginPath, loginSession } from '@/lib/auth'
+import { resumeBooking } from '@/components/booking/quick-booking-draft'
 import { clearStoredCustomerProfile, fetchCurrentUser } from '@/lib/customer-profile-service'
 import { clearStoredAuthSession } from '@/lib/api'
 import AuthBanner from '@/components/auth/AuthBanner'
@@ -43,9 +44,11 @@ export default function LoginPage() {
       // Login has already succeeded. A transient profile request must not be
       // reported as an invalid email/password error.
       login(sessionUser)
+      let email = sessionUser.email
       clearStoredCustomerProfile()
       try {
         const currentProfile = await fetchCurrentUser(sessionUser)
+        email = currentProfile.email ?? email
         login({
           ...sessionUser,
           id: currentProfile.id ?? sessionUser.id,
@@ -59,7 +62,11 @@ export default function LoginPage() {
       } catch {
         // Account menus retry the profile request after navigation.
       }
-      router.replace(getRedirectPath(sessionUser.role))
+      const target = getRedirectPath(sessionUser.role)
+      const resume = sessionUser.role === 'CUSTOMER' && (target === '/' || target.includes('reopenQuickBooking=1'))
+        ? await resumeBooking(email ?? formData.identifier.trim())
+        : null
+      router.replace(resume ?? target)
     } catch (err: unknown) {
       const axiosErr = err as { response?: { data?: { message?: string } } }
       setError(axiosErr.response?.data?.message || 'Đăng nhập thất bại, vui lòng kiểm tra lại tài khoản.')

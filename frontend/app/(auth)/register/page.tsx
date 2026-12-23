@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react'
 import type { ChangeEvent, FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import api from '@/lib/api'
+import { rememberRegistrationDraft } from '@/components/booking/quick-booking-draft'
 import { getAuthApiErrorMessage } from '@/lib/auth-api-error'
 import AuthBanner from '@/components/auth/AuthBanner'
 import AuthTabs from '@/components/auth/AuthTabs'
@@ -167,6 +168,7 @@ export default function RegisterPage() {
     try {
       const response = await api.post('/api/auth/register', payload)
       if (response.status === 200 || response.status === 201) {
+        await rememberRegistrationDraft(payload.email)
         router.push(`/verify-email?sent=1&email=${encodeURIComponent(payload.email)}`)
       }
     } catch (requestError: unknown) {

@@ -1,5 +1,9 @@
 # UC004 - Create Booking
 
+Guest selections are resumable for one hour after password or Google login.
+Registration also permits a matching customer to resume in another tab on the
+same browser origin. Restoring a selection does not reserve a room or charge it.
+
 ## Metadata
 
 - Source: Product Backlog `UC004`

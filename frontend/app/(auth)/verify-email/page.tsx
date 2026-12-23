@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import api from '@/lib/api'
 import { getAuthApiErrorMessage } from '@/lib/auth-api-error'
 import AuthBanner from '@/components/auth/AuthBanner'
@@ -30,7 +30,17 @@ function requestEmailVerification(token: string, attempt: number) {
   if (latestVerificationRequest?.key !== key) {
     latestVerificationRequest = {
       key,
-      promise: api.post('/api/auth/verify-email', { token }).then(() => undefined),
+      promise: fetch('/api/auth/verify-email', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token }),
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        redirect: 'error',
+      }).then(async response => {
+        if (response.status === 400) throw new Error('invalid')
+        if (!response.ok || (await response.json()).verified !== true) throw new Error('unavailable')
+      }),
     }
   }
 
@@ -114,7 +124,7 @@ function ResendVerificationForm({ initialEmail }: { initialEmail: string }) {
       await api.post('/api/auth/resend-verification-email', { email: normalizedEmail })
       setFeedback({
         type: 'success',
-        message: 'Email xác thực mới đã được gửi. Hãy kiểm tra cả hộp thư đến và thư rác.',
+        message: 'Nếu tài khoản cần xác thực, hãy kiểm tra hộp thư đến và thư rác. Vui lòng chờ ít nhất 60 giây giữa hai lần gửi và dùng liên kết mới nhất.',
       })
     } catch (error: unknown) {
       setFeedback({
@@ -146,7 +156,7 @@ function ResendVerificationForm({ initialEmail }: { initialEmail: string }) {
           value={email}
           onChange={(event) => {
             setEmail(event.target.value)
-            if (feedback?.type === 'error') setFeedback(null)
+            setFeedback(null)
           }}
           placeholder="ban@example.com"
           icon="email"
@@ -163,6 +173,7 @@ function ResendVerificationForm({ initialEmail }: { initialEmail: string }) {
 }
 
 function VerifyEmailContent() {
+  const router = useRouter()
   const searchParams = useSearchParams()
   const token = searchParams.get('token')?.trim() ?? ''
   const sent = searchParams.get('sent') === '1'
@@ -193,13 +204,17 @@ function VerifyEmailContent() {
 
       requestEmailVerification(token, verificationAttempt)
         .then(() => {
-          if (isActive) setStatus('success')
+          if (!isActive) return
+          setStatus('success')
+          router.replace('/login?registered=1')
         })
         .catch((error: unknown) => {
           if (!isActive) return
           setStatus('error')
           setVerificationError(
-            getAuthApiErrorMessage(error, 'Liên kết xác thực không hợp lệ, đã được sử dụng hoặc đã hết hạn.'),
+            error instanceof Error && error.message === 'invalid'
+              ? 'Liên kết không hợp lệ, đã được sử dụng hoặc đã hết hạn. Nếu đã xác thực, bạn có thể đăng nhập.'
+              : 'Chưa kết nối được với hệ thống xác thực. Vui lòng thử lại sau ít phút.',
           )
         })
     })
@@ -207,7 +222,7 @@ function VerifyEmailContent() {
     return () => {
       isActive = false
     }
-  }, [token, verificationAttempt])
+  }, [router, token, verificationAttempt])
 
   const heading = status === 'success'
     ? 'Email đã được xác thực'

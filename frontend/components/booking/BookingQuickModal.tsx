@@ -113,6 +113,7 @@ export default function BookingQuickModal({
     if (!isAuthenticated) {
       saveQuickBookingDraft({
         sourceRoute,
+        staySearch: window.location.search,
         selectedRoom: room,
         room,
         selectedDate: date,

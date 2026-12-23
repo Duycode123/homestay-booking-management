@@ -34,9 +34,9 @@ export default function ForgotPasswordPage() {
     setError('')
     setMessage('')
     try {
-      const response = await api.post('/api/auth/forgot-password', { email })
+      const response = await api.post('/api/auth/forgot-password', { email: email.trim().toLowerCase() })
       if (response.status === 200) {
-        setMessage('Hệ thống đã gửi liên kết đặt lại mật khẩu vào email của bạn.')
+        setMessage('Nếu email thuộc tài khoản đang hoạt động, bạn sẽ nhận được thư khôi phục. Chỉ dùng liên kết mới nhất trong vòng 30 phút.')
       }
     } catch (err: unknown) {
       setError(getAuthApiErrorMessage(err, 'Không thể xử lý yêu cầu. Vui lòng kiểm tra email và thử lại.'))
@@ -83,14 +83,19 @@ export default function ForgotPasswordPage() {
             name="email"
             type="email"
             value={email}
-            onChange={(event) => setEmail(event.target.value)}
+            onChange={(event) => {
+              setEmail(event.target.value)
+              setMessage('')
+              setError('')
+            }}
+            maxLength={254}
             placeholder="ban@example.com"
             icon="email"
             autoComplete="email"
           />
 
-          <AuthSubmitButton disabled={isLoading}>
-            {isLoading ? 'Đang gửi liên kết...' : 'Gửi liên kết khôi phục'}
+          <AuthSubmitButton disabled={isLoading || !email.trim()}>
+            {isLoading ? 'Đang gửi liên kết...' : message ? 'Gửi lại liên kết khôi phục' : 'Gửi liên kết khôi phục'}
           </AuthSubmitButton>
         </form>
 

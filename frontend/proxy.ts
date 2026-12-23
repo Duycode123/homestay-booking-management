@@ -93,6 +93,27 @@ function applyLocaleCookie(response: NextResponse, locale: Locale) {
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
+  // Start Google login on the host that will receive the session cookie.
+  // Never forward an OAuth callback code or state between hostnames.
+  if (request.method === 'GET' && pathname === '/oauth2/authorization/google'
+    && ['homestay-booking-management.vercel.app', 'theserenevilla.site'].includes(request.nextUrl.hostname)) {
+    const response = NextResponse.redirect(new URL(pathname, 'https://www.theserenevilla.site'), 307)
+    response.headers.set('Cache-Control', 'no-store')
+    return response
+  }
+
+  // Emails issued before the domain switch still point to the Vercel alias.
+  if (request.method === 'GET'
+    && request.nextUrl.hostname === 'homestay-booking-management.vercel.app'
+    && ['/verify-email', '/reset-password', '/forgot-password'].includes(pathname)) {
+    const destination = new URL(pathname, 'https://www.theserenevilla.site')
+    destination.search = search
+    const response = NextResponse.redirect(destination, 307)
+    response.headers.set('Cache-Control', 'no-store')
+    response.headers.set('Referrer-Policy', 'no-referrer')
+    return response
+  }
+
   const forwardedProtocol = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim()
   if (ENFORCE_HTTPS && forwardedProtocol === 'http') {
     const secureUrl = request.nextUrl.clone()

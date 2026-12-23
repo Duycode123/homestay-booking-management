@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
 import { getPostLoginPath, getSessionRole } from '@/lib/auth'
+import { resumeBooking } from '@/components/booking/quick-booking-draft'
 import { clearStoredAuthSession, rememberAuthSession } from '@/lib/api'
 import { clearStoredCustomerProfile, fetchCurrentUser } from '@/lib/customer-profile-service'
 
@@ -33,7 +34,8 @@ export default function OAuthCallbackPage() {
           phone: currentProfile.phone,
           avatarUrl: currentProfile.avatarUrl,
         })
-        router.replace(getPostLoginPath(currentProfile.role))
+        const resume = currentProfile.role === 'CUSTOMER' ? await resumeBooking(currentProfile.email) : null
+        router.replace(resume ?? getPostLoginPath(currentProfile.role))
       } catch {
         clearStoredAuthSession()
         clearStoredCustomerProfile()
